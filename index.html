@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Otonomos — The Company Behind Your Company</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg:            #030B14;
+      --bg-2:          #071525;
+      --teal:          #00D4B8;
+      --teal-bright:   #00F2D4;
+      --teal-dim:      rgba(0,212,184,0.12);
+      --purple:        #8B5CF6;
+      --purple-bright: #A78BFA;
+      --purple-dim:    rgba(139,92,246,0.14);
+      --white:         #EFF4F8;
+      --muted:         #6B8194;
+      --border:        rgba(0,212,184,0.12);
+      --border-p:      rgba(139,92,246,0.18);
+      --ff-display:    'Syne', sans-serif;
+      --ff-mono:       'Space Mono', monospace;
+      --ff-body:       'Space Grotesk', sans-serif;
+    }
+
+    html { background: var(--bg); color: var(--white); font-family: var(--ff-body); overflow-x: hidden; }
+    body { overflow-x: hidden; position: relative; }
+
+    /* ---- GLOBAL AURORA BACKGROUND ---- */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background:
+        radial-gradient(ellipse 80% 50% at 10% 20%, rgba(139,92,246,.09) 0%, transparent 55%),
+        radial-gradient(ellipse 60% 40% at 90% 80%, rgba(0,212,184,.07) 0%, transparent 50%),
+        radial-gradient(ellipse 50% 60% at 50% 110%, rgba(139,92,246,.06) 0%, transparent 55%);
+      animation: auroraDrift 22s ease-in-out infinite alternate;
+    }
+    @keyframes auroraDrift {
+      0%   { opacity: 1; transform: scale(1) translateY(0); }
+      50%  { opacity: .85; transform: scale(1.04) translateY(-12px); }
+      100% { opacity: 1; transform: scale(.97) translateY(8px); }
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 2px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--teal); }
+
+    /* Grain overlay */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 9000; opacity: 0.4;
+    }
+
+    /* Scroll progress bar */
+    #progress-bar {
+      position: fixed; top: 0; left: 0; height: 2px;
+      background: linear-gradient(90deg, var(--teal), var(--purple), var(--teal-bright));
+      z-index: 9500; width: 0%; transition: width 0.1s linear;
+    }
+
+    /* ---- CURSOR ---- */
+    #cur-dot, #cur-ring {
+      position: fixed; top: 0; left: 0;
+      border-radius: 50%; pointer-events: none; z-index: 9800;
+      transform: translate(-50%, -50%);
+    }
+    #cur-dot  { width: 8px; height: 8px; background: var(--teal); mix-blend-mode: difference; }
+    #cur-ring { width: 40px; height: 40px; border: 1px solid rgba(0,212,184,0.5);
+                transition: width .4s, height .4s, border-color .3s; }
+    #cur-ring.expanded { width: 64px; height: 64px; border-color: var(--teal); }
+
+    /* ---- LOADER ---- */
+    #loader {
+      position: fixed; inset: 0; background: var(--bg);
+      z-index: 9600; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 28px;
+    }
+    .ld-logo { font-family: var(--ff-mono); font-size: 13px; letter-spacing: .35em; color: var(--teal); }
+    .ld-track { width: 180px; height: 1px; background: rgba(255,255,255,.07); position: relative; overflow: hidden; }
+    .ld-fill  { position: absolute; top: 0; left: 0; height: 100%; background: linear-gradient(90deg, var(--teal), var(--purple)); width: 0; transition: width .1s linear; }
+    .ld-num   { font-family: var(--ff-mono); font-size: 11px; color: var(--muted); letter-spacing: .1em; }
+
+    /* ---- NAV ---- */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 900;
+      padding: 26px 52px; display: flex; align-items: center;
+      justify-content: space-between; transition: padding .4s, background .4s, border-color .4s;
+      border-bottom: 1px solid transparent;
+    }
+    nav.solid {
+      padding: 16px 52px; background: rgba(3,11,20,.88);
+      backdrop-filter: blur(22px); border-bottom-color: var(--border);
+    }
+    .nav-logo {
+      font-family: var(--ff-mono); font-size: 18px; font-weight: 700;
+      letter-spacing: .22em; color: var(--white); text-decoration: none;
+      display: flex; align-items: center; gap: 12px;
+      filter: drop-shadow(0 0 18px rgba(0,212,184,.22));
+      transition: filter .4s;
+    }
+    .nav-logo:hover { filter: drop-shadow(0 0 28px rgba(0,212,184,.45)); }
+    .logo-mark {
+      width: 32px; height: 32px; flex-shrink: 0;
+    }
+    .logo-mark-hex { fill: none; stroke: var(--teal); stroke-width: 1.5; }
+    .logo-mark-inner {
+      fill: var(--teal);
+      animation: logoPulse 3s ease-in-out infinite;
+    }
+    .logo-text-wrap { position: relative; }
+    .logo-text-wrap::after {
+      content: '';
+      position: absolute; bottom: -3px; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, var(--teal), var(--purple), transparent);
+      transform: scaleX(0); transform-origin: left;
+      transition: transform .4s;
+    }
+    .nav-logo:hover .logo-text-wrap::after { transform: scaleX(1); }
+    .logo-pulse {
+      width: 6px; height: 6px; background: var(--teal); border-radius: 50%;
+      animation: blink 2.4s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.6)} }
+    @keyframes logoPulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+    .nav-links { display: flex; gap: 40px; list-style: none; }
+    .nav-links a {
+      font-family: var(--ff-body); font-size: 12px; font-weight: 400;
+      letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+      text-decoration: none; position: relative; transition: color .3s;
+    }
+    .nav-links a::after {
+      content: ''; position: absolute; bottom: -4px; left: 0;
+      width: 0; height: 1px; background: var(--teal); transition: width .3s;
+    }
+    .nav-links a:hover { color: var(--white); }
+    .nav-links a:hover::after { width: 100%; }
+
+    .btn-ghost {
+      font-family: var(--ff-mono); font-size: 10px; letter-spacing: .18em;
+      text-transform: uppercase; padding: 10px 22px; border: 1px solid var(--teal);
+      color: var(--teal); background: transparent; text-decoration: none;
+      transition: background .3s, color .3s; cursor: pointer;
+    }
+    .btn-ghost:hover { background: var(--teal); color: var(--bg); }
+
+    /* ---- HERO ---- */
+    #hero {
+      position: relative; height: 100vh; min-height: 720px;
+      display: flex; align-items: center; overflow: hidden;
+    }
+
+    /* Floating aurora orbs */
+    .orb {
+      position: absolute; border-radius: 50%; pointer-events: none;
+      filter: blur(110px); opacity: 0; animation: orbIn 2s ease forwards;
+    }
+    @keyframes orbIn { to { opacity: 1; } }
+    .orb-1 {
+      width: 560px; height: 560px;
+      background: radial-gradient(circle, rgba(0,212,184,.18) 0%, transparent 70%);
+      top: -80px; right: 5%;
+      animation: orbIn 2s ease forwards, orbFloat1 18s ease-in-out infinite;
+    }
+    .orb-2 {
+      width: 440px; height: 440px;
+      background: radial-gradient(circle, rgba(139,92,246,.22) 0%, transparent 70%);
+      bottom: -60px; left: 8%;
+      animation: orbIn 2.4s ease forwards, orbFloat2 22s ease-in-out infinite;
+    }
+    .orb-3 {
+      width: 320px; height: 320px;
+      background: radial-gradient(circle, rgba(139,92,246,.16) 0%, transparent 70%);
+      top: 30%; right: 38%;
+      animation: orbIn 3s ease forwards, orbFloat3 16s ease-in-out infinite;
+    }
+    @keyframes orbFloat1 { 0%,100%{transform:translate(0,0)} 33%{transform:translate(-30px,20px)} 66%{transform:translate(20px,-25px)} }
+    @keyframes orbFloat2 { 0%,100%{transform:translate(0,0)} 40%{transform:translate(25px,-18px)} 70%{transform:translate(-20px,15px)} }
+    @keyframes orbFloat3 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(18px,-22px)} }
+    #globe-canvas {
+      position: absolute; right: -4%; top: 50%;
+      transform: translateY(-50%);
+      width: 680px; height: 680px; opacity: 0;
+      transition: opacity 1.2s ease;
+    }
+    .hero-grid {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(0,212,184,.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,184,.055) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(ellipse 80% 90% at 15% 50%, black 0%, transparent 70%);
+    }
+    .hero-vignette {
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse 50% 80% at 80% 50%, transparent 0%, rgba(3,11,20,.65) 80%),
+        radial-gradient(ellipse 30% 40% at 0% 0%, rgba(139,92,246,.08) 0%, transparent 60%);
+    }
+    .hero-body { position: relative; z-index: 2; padding: 0 52px; max-width: 820px; }
+    .hero-eyebrow {
+      font-family: var(--ff-mono); font-size: 10px; letter-spacing: .3em;
+      text-transform: uppercase; color: var(--teal);
+      display: flex; align-items: center; gap: 14px; margin-bottom: 36px;
+      opacity: 0; transform: translateY(20px);
+    }
+    .hero-eyebrow::before { content: ''; width: 28px; height: 1px; background: var(--teal); }
+
+    h1.headline {
+      font-family: var(--ff-display); font-size: clamp(58px, 7.5vw, 100px);
+      font-weight: 800; line-height: .94; letter-spacing: -.025em; margin-bottom: 36px;
+    }
+    .hl-line { overflow: hidden; display: block; }
+    .hl-inner { display: block; transform: translateY(110%); }
+    .hl-teal  { color: var(--teal); }
+
+    .hero-sub {
+      font-size: 17px; font-weight: 300; color: var(--muted); line-height: 1.75;
+      max-width: 480px; margin-bottom: 52px; opacity: 0; transform: translateY(20px);
+    }
+    .hero-ctas { display: flex; gap: 16px; align-items: center; opacity: 0; transform: translateY(20px); }
+
+    .btn-primary {
+      font-family: var(--ff-mono); font-size: 10px; letter-spacing: .18em;
+      text-transform: uppercase; padding: 14px 30px; background: var(--teal);
+      color: var(--bg); text-decoration: none; display: inline-block;
+      transition: background .3s, transform .2s;
+    }
+    .btn-primary:hover { background: var(--teal-bright); transform: translateY(-2px); }
+
+    .btn-text {
+      font-family: var(--ff-mono); font-size: 10px; letter-spacing: .18em;
+      text-transform: uppercase; color: var(--muted); text-decoration: none;
+      display: flex; align-items: center; gap: 8px; transition: color .3s;
+    }
+    .btn-text .arr { transition: transform .3s; }
+    .btn-text:hover { color: var(--white); }
+    .btn-text:hover .arr { transform: translate(3px,-3px); }
+
+    .hero-scroll-hint {
+      position: absolute; bottom: 40px; left: 52px; z-index: 2;
+      display: flex; align-items: center; gap: 12px; opacity: 0;
+    }
+    .scroll-line {
+      width: 44px; height: 1px; background: var(--muted); overflow: hidden; position: relative;
+    }
+    .scroll-line::after {
+      content: ''; position: absolute; top: 0; left: -100%;
+      width: 100%; height: 100%; background: var(--teal);
+      animation: scrollrun 2.2s ease-in-out infinite;
+    }
+    @keyframes scrollrun { 0%{left:-100%} 50%{left:0%} 100%{left:100%} }
+    .scroll-hint-label { font-family: var(--ff-mono); font-size: 9px; letter-spacing: .22em; color: var(--muted); }
+
+    /* ---- GLITCH ---- */
+    .glitch { position: relative; display: inline-block; }
+    .glitch::before, .glitch::after {
+      content: attr(data-text); position: absolute; top: 0; left: 0;
+      width: 100%; height: 100%;
+    }
+    .glitch::before {
+      color: #ff2255;
+      animation: g1 4s infinite;
+      clip-path: polygon(0 15%, 100% 15%, 100% 35%, 0 35%);
+    }
+    .glitch::after {
+      color: var(--teal);
+      animation: g2 4s infinite;
+      clip-path: polygon(0 60%, 100% 60%, 100% 78%, 0 78%);
+    }
+    @keyframes g1 { 0%,88%,100%{transform:translate(0)} 90%{transform:translate(-3px,1px)} 92%{transform:translate(3px,-1px)} 95%{transform:translate(-2px,2px)} 97%{transform:translate(2px,-1px)} }
+    @keyframes g2 { 0%,85%,100%{transform:translate(0)} 87%{transform:translate(3px,-2px)} 90%{transform:translate(-3px,1px)} 93%{transform:translate(2px,2px)} }
+
+    /* ---- TICKER ---- */
+    .ticker {
+      overflow: hidden; border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border); padding: 14px 0;
+      background: rgba(0,212,184,.025);
+    }
+    .ticker-inner { display: flex; animation: ticker 28s linear infinite; white-space: nowrap; }
+    .ticker-item {
+      font-family: var(--ff-mono); font-size: 10px; letter-spacing: .22em;
+      text-transform: uppercase; color: var(--muted); padding: 0 30px;
+      display: flex; align-items: center; gap: 30px;
+    }
+    .ticker-item .gem { color: var(--teal); font-size: 7px; }
+    @keyframes ticker { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+    /* ---- STATS ---- */
+    #stats { padding: 100px 52px; }
+    .stats-wrap {
+      display: grid; grid-template-columns: repeat(4,1fr);
+      background: var(--border); gap: 1px; border: 1px solid var(--border);
+    }
+    .stat {
+      background: var(--bg); padding: 52px 40px; position: relative;
+      overflow: hidden; min-width: 0;
+    }
+    .stat::after {
+      content: ''; position: absolute; bottom: 0; left: 0;
+      height: 2px; width: 0; background: linear-gradient(90deg, var(--teal), var(--purple), transparent);
+      transition: width .7s cubic-bezier(.76,0,.24,1);
+    }
+    .stat:hover::after { width: 100%; }
+    .stat:nth-child(2) .u, .stat:nth-child(4) .u { color: var(--purple); }
+    .stat-n {
+      font-family: var(--ff-display); font-size: clamp(48px,5.5vw,76px);
+      font-weight: 800; line-height: 1; margin-bottom: 12px; color: var(--white);
+    }
+    .stat-n .u { color: var(--teal); }
+    .stat-lbl { font-family: var(--ff-mono); font-size: 10px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+
+    /* ---- SECTION COMMONS ---- */
+    .s-tag {
+      font-family: var(--ff-mono); font-size: 9px; letter-spacing: .32em;
+      text-transform: uppercase; color: var(--teal); display: flex;
+      align-items: center; gap: 12px; margin-bottom: 20px;
+    }
+    .s-tag::before { content: ''; width: 22px; height: 1px; background: var(--teal); }
+    .s-title {
+      font-family: var(--ff-display); font-size: clamp(38px,4.8vw,68px);
+      font-weight: 800; line-height: 1.04; letter-spacing: -.022em; margin-bottom: 20px;
+    }
+    .s-sub { font-size: 16px; color: var(--muted); line-height: 1.72; max-width: 520px; }
+
+    /* ---- PLATFORM ---- */
+    #platform { padding: 160px 52px; }
+    .pf-head { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: end; margin-bottom: 72px; }
+    .feat-grid {
+      display: grid; grid-template-columns: repeat(2,1fr);
+      gap: 1px; background: var(--border); border: 1px solid var(--border);
+    }
+    .feat-card {
+      background: var(--bg); padding: 52px; position: relative;
+      overflow: hidden; transition: background .4s; min-width: 0;
+    }
+    .feat-card:hover { background: var(--bg-2); }
+    .feat-card::before {
+      content: ''; position: absolute; top: 0; left: 0;
+      width: 100%; height: 2px;
+      background: linear-gradient(90deg, var(--teal), transparent);
+      transform: scaleX(0); transform-origin: left; transition: transform .45s;
+    }
+    .feat-card:hover::before { transform: scaleX(1); }
+    .feat-card:nth-child(2)::before,
+    .feat-card:nth-child(4)::before {
+      background: linear-gradient(90deg, var(--purple), transparent);
+    }
+    .feat-card:nth-child(2) .feat-icon,
+    .feat-card:nth-child(4) .feat-icon { color: var(--purple); border-color: var(--border-p); }
+    .feat-card:nth-child(2) .feat-num,
+    .feat-card:nth-child(4) .feat-num  { color: var(--purple); border-color: var(--border-p); }
+    .feat-icon {
+      width: 52px; height: 52px; border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 32px; font-size: 22px; color: var(--teal); position: relative;
+    }
+    .feat-num {
+      position: absolute; top: -9px; right: -9px; font-family: var(--ff-mono);
+      font-size: 9px; color: var(--teal); background: var(--bg); padding: 2px 5px;
+      border: 1px solid var(--border);
+    }
+    .feat-title { font-family: var(--ff-display); font-size: 22px; font-weight: 700; margin-bottom: 14px; }
+    .feat-desc { font-size: 14px; color: var(--muted); line-height: 1.72; }
+
+    /* ---- JURISDICTIONS ---- */
+    #jurisdictions { padding: 160px 0; overflow: hidden; }
+    .juri-head { padding: 0 52px; margin-bottom: 64px; }
+    .juri-scroll {
+      display: flex; gap: 22px; padding: 0 52px 32px;
+      overflow-x: auto; scrollbar-width: none; cursor: grab; user-select: none;
+    }
+    .juri-scroll::-webkit-scrollbar { display: none; }
+    .juri-scroll.grabbing { cursor: grabbing; }
+    .juri-card {
+      flex: 0 0 310px; background: var(--bg-2); border: 1px solid var(--border);
+      padding: 44px 40px; position: relative; overflow: hidden;
+      transition: border-color .4s, transform .35s;
+    }
+    .juri-card:hover { border-color: rgba(0,212,184,.5); transform: translateY(-5px); }
+    .juri-card::after {
+      content: ''; position: absolute; bottom: -40px; right: -40px;
+      width: 100px; height: 100px;
+      background: radial-gradient(circle, rgba(0,212,184,.08) 0%, transparent 70%);
+    }
+    .juri-flag  { font-size: 40px; margin-bottom: 22px; }
+    .juri-name  { font-family: var(--ff-display); font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+    .juri-type  { font-family: var(--ff-mono); font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: var(--teal); margin-bottom: 28px; }
+    .juri-price { font-family: var(--ff-display); font-size: 30px; font-weight: 800; }
+    .juri-plbl  { font-family: var(--ff-mono); font-size: 9px; color: var(--muted); letter-spacing: .1em; margin-top: 4px; margin-bottom: 28px; }
+    .juri-tags  { display: flex; flex-wrap: wrap; gap: 7px; }
+    .juri-tag   { padding: 4px 10px; border: 1px solid var(--border); font-family: var(--ff-mono); font-size: 9px; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); }
+    .drag-hint  {
+      padding: 0 52px; margin-top: 28px;
+      font-family: var(--ff-mono); font-size: 9px; letter-spacing: .2em;
+      color: var(--muted); display: flex; align-items: center; gap: 10px;
+    }
+    .drag-hint::before { content: '←'; color: var(--teal); }
+    .drag-hint::after  { content: '→'; color: var(--teal); }
+
+    /* ---- AI SECTION ---- */
+    #ai-wrap {
+      padding: 160px 52px; position: relative; overflow: hidden;
+      background: linear-gradient(180deg, var(--bg) 0%, #041524 50%, var(--bg) 100%);
+    }
+    #ai-wrap::before {
+      content: ''; position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      width: 800px; height: 800px;
+      background: radial-gradient(circle, rgba(139,92,246,.1) 0%, rgba(0,212,184,.04) 40%, transparent 65%);
+      pointer-events: none;
+    }
+    .ai-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; }
+    .ai-feats { display: flex; flex-direction: column; gap: 24px; margin-top: 44px; }
+    .ai-feat {
+      display: flex; gap: 18px; align-items: flex-start; padding: 22px 24px;
+      border: 1px solid var(--border); background: rgba(0,212,184,.02);
+      transition: border-color .3s, background .3s;
+    }
+    .ai-feat:hover { border-color: rgba(0,212,184,.3); background: rgba(0,212,184,.04); }
+    .ai-feat-ico {
+      width: 42px; height: 42px; flex-shrink: 0; background: rgba(0,212,184,.08);
+      border: 1px solid var(--border); display: flex; align-items: center;
+      justify-content: center; font-size: 17px; color: var(--teal);
+    }
+    .ai-feat-title { font-family: var(--ff-display); font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+    .ai-feat-desc  { font-size: 13px; color: var(--muted); line-height: 1.65; }
+
+    /* AI Interface mock */
+    .ai-box {
+      background: var(--bg-2); border: 1px solid var(--border); padding: 30px;
+      position: relative;
+    }
+    .ai-box-bar {
+      display: flex; align-items: center; gap: 12px; padding-bottom: 20px;
+      margin-bottom: 22px; border-bottom: 1px solid var(--border);
+    }
+    .ai-dots { display: flex; gap: 5px; }
+    .ai-dot  { width: 8px; height: 8px; border-radius: 50%; }
+    .ai-dot:nth-child(1) { background: #FF5F57; }
+    .ai-dot:nth-child(2) { background: #FFBD2E; }
+    .ai-dot:nth-child(3) { background: #28CA42; }
+    .ai-title { font-family: var(--ff-mono); font-size: 10px; color: var(--muted); letter-spacing: .1em; margin-left: auto; }
+    .chat { display: flex; flex-direction: column; gap: 14px; }
+    .msg {
+      padding: 13px 17px; font-size: 13px; line-height: 1.6; max-width: 85%;
+    }
+    .msg.u {
+      background: rgba(0,212,184,.09); border: 1px solid rgba(0,212,184,.22);
+      color: var(--white); align-self: flex-end; border-radius: 2px 2px 0 2px;
+    }
+    .msg.b {
+      background: rgba(255,255,255,.03); border: 1px solid var(--border);
+      color: var(--muted); align-self: flex-start; border-radius: 2px 2px 2px 0;
+    }
+    .msg.b strong { color: var(--teal); }
+    .typing {
+      align-self: flex-start; display: flex; gap: 5px; align-items: center;
+      padding: 14px 18px; border: 1px solid var(--border);
+    }
+    .typing span {
+      width: 6px; height: 6px; background: var(--teal); border-radius: 50%;
+      animation: bounce .9s ease-in-out infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: .15s; }
+    .typing span:nth-child(3) { animation-delay: .3s; }
+    @keyframes bounce { 0%,60%,100%{transform:translateY(0);opacity:.4} 30%{transform:translateY(-7px);opacity:1} }
+
+    /* ---- PRICING ---- */
+    #pricing { padding: 160px 52px; }
+    .px-head { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: end; margin-bottom: 72px; }
+    .px-grid {
+      display: grid; grid-template-columns: repeat(4,1fr);
+      gap: 1px; background: var(--border); border: 1px solid var(--border);
+    }
+    .px-card {
+      background: var(--bg); padding: 44px 40px; position: relative;
+      transition: background .35s; min-width: 0;
+    }
+    .px-card:hover     { background: var(--bg-2); }
+    .px-card.hot       { background: var(--bg-2); }
+    .px-badge {
+      position: absolute; top: 24px; right: 24px; font-family: var(--ff-mono);
+      font-size: 9px; letter-spacing: .18em; background: var(--teal);
+      color: var(--bg); padding: 4px 8px;
+    }
+    .px-jur  { font-family: var(--ff-mono); font-size: 9px; letter-spacing: .22em; text-transform: uppercase; color: var(--teal); margin-bottom: 8px; }
+    .px-name { font-family: var(--ff-display); font-size: 19px; font-weight: 700; margin-bottom: 24px; }
+    .px-price{ font-family: var(--ff-display); font-size: 44px; font-weight: 800; line-height: 1; margin-bottom: 6px; }
+    .px-note { font-family: var(--ff-mono); font-size: 9px; color: var(--muted); letter-spacing: .1em; margin-bottom: 28px; }
+    .px-div  { width: 100%; height: 1px; background: var(--border); margin-bottom: 24px; }
+    .px-feats { list-style: none; display: flex; flex-direction: column; gap: 11px; margin-bottom: 32px; }
+    .px-feats li { display: flex; gap: 10px; font-size: 13px; color: var(--muted); }
+    .px-feats li::before { content: '→'; color: var(--teal); font-family: var(--ff-mono); font-size: 10px; flex-shrink: 0; margin-top: 1px; }
+    .px-btn {
+      display: block; padding: 12px; text-align: center; border: 1px solid var(--border);
+      font-family: var(--ff-mono); font-size: 10px; letter-spacing: .16em;
+      text-transform: uppercase; color: var(--muted); text-decoration: none;
+      transition: border-color .3s, color .3s, background .3s;
+    }
+    .px-btn:hover       { border-color: var(--teal); color: var(--teal); }
+    .px-card.hot .px-btn{ background: var(--teal); color: var(--bg); border-color: var(--teal); }
+    .px-card.hot .px-btn:hover { background: var(--teal-bright); }
+
+    /* ---- TESTIMONIALS ---- */
+    #testimonials { padding: 160px 0; overflow: hidden; }
+    .tm-head { padding: 0 52px; margin-bottom: 64px; }
+    .tm-track { display: flex; gap: 22px; animation: tmove 42s linear infinite; }
+    .tm-track:hover { animation-play-state: paused; }
+    @keyframes tmove { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+    .tm-card {
+      flex: 0 0 400px; background: var(--bg-2); border: 1px solid var(--border);
+      padding: 38px; transition: border-color .3s;
+    }
+    .tm-card:hover { border-color: rgba(0,212,184,.3); }
+    .tm-stars { color: var(--teal); font-size: 12px; letter-spacing: 3px; margin-bottom: 20px; }
+    .tm-quote { font-size: 14px; line-height: 1.78; color: var(--muted); margin-bottom: 26px; }
+    .tm-author { display: flex; align-items: center; gap: 12px; }
+    .tm-av {
+      width: 38px; height: 38px; border-radius: 50%; background: var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--ff-mono); font-size: 11px; color: var(--teal); flex-shrink: 0;
+    }
+    .tm-name { font-family: var(--ff-display); font-size: 14px; font-weight: 600; }
+    .tm-role { font-family: var(--ff-mono); font-size: 9px; color: var(--muted); letter-spacing: .1em; }
+
+    /* ---- CTA BAND ---- */
+    #cta-band {
+      margin: 0 52px; padding: 80px; border: 1px solid var(--border-p);
+      background: linear-gradient(135deg, var(--bg-2) 0%, rgba(139,92,246,.07) 50%, var(--bg-2) 100%);
+      text-align: center; position: relative; overflow: hidden;
+    }
+    #cta-band::before {
+      content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+      width: 500px; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--purple), var(--teal), transparent);
+    }
+    #cta-band::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(ellipse 60% 70% at 50% 50%, rgba(139,92,246,.05) 0%, transparent 70%);
+    }
+    .cta-tagline {
+      font-family: var(--ff-mono); font-size: 10px; letter-spacing: .3em;
+      text-transform: uppercase; color: var(--teal); margin-bottom: 24px;
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+    }
+    .cta-tagline::before,.cta-tagline::after { content: ''; width: 40px; height: 1px; background: var(--teal); }
+    .cta-title {
+      font-family: var(--ff-display); font-size: clamp(36px,4.5vw,60px);
+      font-weight: 800; letter-spacing: -.02em; margin-bottom: 16px;
+    }
+    .cta-sub { font-size: 15px; color: var(--muted); margin-bottom: 44px; }
+    .cta-actions { display: flex; gap: 16px; align-items: center; justify-content: center; }
+
+    /* ---- FOOTER ---- */
+    footer {
+      padding: 80px 52px 48px; margin-top: 80px;
+      border-top: 1px solid var(--border);
+    }
+    .ft-top { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 48px; margin-bottom: 64px; }
+    .ft-brand-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; text-decoration: none; }
+    .ft-brand-name { font-family: var(--ff-mono); font-size: 14px; font-weight: 700; letter-spacing: .2em; color: var(--white); }
+    .ft-tagline { font-size: 13px; color: var(--muted); line-height: 1.7; max-width: 240px; margin-bottom: 24px; }
+    .ft-socials { display: flex; gap: 18px; }
+    .ft-social { font-family: var(--ff-mono); font-size: 9px; letter-spacing: .18em; color: var(--muted); text-decoration: none; text-transform: uppercase; transition: color .3s; }
+    .ft-social:hover { color: var(--teal); }
+    .ft-col-hd { font-family: var(--ff-mono); font-size: 9px; letter-spacing: .28em; text-transform: uppercase; color: var(--teal); margin-bottom: 20px; }
+    .ft-links { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+    .ft-links a { font-size: 13px; color: var(--muted); text-decoration: none; transition: color .3s; }
+    .ft-links a:hover { color: var(--white); }
+    .ft-bottom {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-top: 28px; border-top: 1px solid var(--border);
+    }
+    .ft-copy { font-family: var(--ff-mono); font-size: 9px; color: var(--muted); letter-spacing: .1em; }
+
+    /* ---- REVEAL ---- */
+    .rv { opacity: 0; transform: translateY(48px); }
+
+    /* ---- STARFIELD ---- */
+    #starfield {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      opacity: .55;
+    }
+
+    /* ---- SECTION AMBIENT ORBS ---- */
+    .section-orb {
+      position: absolute; border-radius: 50%; pointer-events: none;
+      filter: blur(130px); z-index: 0;
+    }
+
+    /* ---- PARTNERS ---- */
+    #partners {
+      padding: 72px 0; overflow: hidden; position: relative;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: rgba(0,0,0,.15);
+    }
+    .partners-label {
+      font-family: var(--ff-mono); font-size: 9px; letter-spacing: .32em;
+      text-transform: uppercase; color: var(--muted); text-align: center;
+      margin-bottom: 36px; display: flex; align-items: center;
+      justify-content: center; gap: 16px;
+    }
+    .partners-label::before,.partners-label::after {
+      content: ''; flex: 1; max-width: 120px; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border));
+    }
+    .partners-label::after {
+      background: linear-gradient(90deg, var(--border), transparent);
+    }
+    .pm-row { display: flex; gap: 0; margin-bottom: 16px; }
+    .pm-row:last-child { margin-bottom: 0; }
+    .pm-track,.pm-track-r {
+      display: flex; gap: 0; white-space: nowrap; flex-shrink: 0;
+    }
+    .pm-track  { animation: pmove  36s linear infinite; }
+    .pm-track-r{ animation: pmover 40s linear infinite; }
+    @keyframes pmove  { from{transform:translateX(0)}   to{transform:translateX(-50%)} }
+    @keyframes pmover { from{transform:translateX(-50%)} to{transform:translateX(0)}   }
+    .pm-logo {
+      font-family: var(--ff-mono); font-size: 11px; letter-spacing: .18em;
+      text-transform: uppercase; color: var(--muted); padding: 10px 36px;
+      border-right: 1px solid var(--border);
+      transition: color .3s;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .pm-logo:hover { color: var(--white); }
+    .pm-logo .pm-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--teal); flex-shrink: 0; }
+    .pm-logo.purple .pm-dot { background: var(--purple); }
+
+    /* ---- RESPONSIVE ---- */
+
+    /* 16:10 MacBook range (1280–1440px) */
+    @media(max-width:1440px) {
+      #globe-canvas { width: 560px; height: 560px; right: -2%; }
+      .hero-body { max-width: 700px; }
+      nav { padding: 22px 40px; }
+      nav.solid { padding: 14px 40px; }
+      #stats,#platform,#ai-wrap,#pricing,.juri-head,
+      .tm-head,.drag-hint,#cta-band,footer { padding-left: 40px; padding-right: 40px; }
+      .juri-scroll { padding: 0 40px 32px; }
+      /* Collapse 4-col grids to 2-col so nothing overflows on MacBook screens */
+      .stats-wrap  { grid-template-columns: repeat(2,1fr); }
+      .px-grid     { grid-template-columns: repeat(2,1fr); }
+      .pf-head,.px-head { grid-template-columns: 1fr; gap: 32px; }
+      /* Scale down the large stat numbers */
+      .stat-n { font-size: clamp(38px, 3.8vw, 58px); }
+      /* Tighter section vertical rhythm for 900px-tall screens */
+      #stats     { padding-top: 80px; padding-bottom: 80px; }
+      #platform  { padding-top: 120px; padding-bottom: 120px; }
+      #ai-wrap   { padding-top: 120px; padding-bottom: 120px; }
+      #pricing   { padding-top: 120px; padding-bottom: 120px; }
+      .feat-card { padding: 40px; }
+      .stat      { padding: 44px 32px; }
+    }
+    @media(max-width:1280px) {
+      #globe-canvas { width: 420px; height: 420px; right: -1%; opacity: .5 !important; }
+      .hero-body { max-width: 600px; }
+      h1.headline { font-size: clamp(48px, 6vw, 80px); }
+      /* stats / pricing already 2-col from ≤1440px */
+      nav { padding: 20px 32px; }
+      nav.solid { padding: 13px 32px; }
+      #stats,#platform,#ai-wrap,#pricing,.juri-head,
+      .tm-head,.drag-hint,#cta-band,footer { padding-left: 32px; padding-right: 32px; }
+      .juri-scroll { padding: 0 32px 32px; }
+      .nav-links { gap: 24px; }
+      .nav-links a { font-size: 11px; }
+      /* Shrink stat numbers a bit more at 1280 */
+      .stat-n { font-size: clamp(34px, 3.4vw, 50px); }
+    }
+    @media(max-width:1100px) {
+      .ai-grid { grid-template-columns: 1fr; gap: 44px; }
+      .ft-top  { grid-template-columns: 1fr 1fr; }
+    }
+    @media(max-width:768px) {
+      nav { padding: 18px 20px; }
+      nav.solid { padding: 13px 20px; }
+      .nav-links { display: none; }
+      .nav-logo { font-size: 15px; }
+      .hero-body { padding: 0 20px; max-width: 100%; }
+      h1.headline { font-size: clamp(40px, 10vw, 64px); }
+      #globe-canvas { width: 240px; height: 240px; opacity: .18 !important; right: -5%; }
+      .stats-wrap,.feat-grid,.px-grid { grid-template-columns: 1fr; }
+      #stats,#platform,#ai-wrap,#pricing,.juri-head,.drag-hint,.tm-head { padding-left: 20px; padding-right: 20px; }
+      .juri-scroll { padding: 0 20px 24px; }
+      #cta-band { margin: 0 20px; padding: 56px 24px; }
+      footer { padding: 56px 20px 36px; }
+      .ft-top { grid-template-columns: 1fr; }
+      .cta-actions { flex-direction: column; }
+      .px-head,.pf-head { grid-template-columns: 1fr; gap: 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Starfield -->
+<canvas id="starfield"></canvas>
+
+<!-- Progress bar -->
+<div id="progress-bar"></div>
+
+<!-- Custom Cursor -->
+<div id="cur-dot"></div>
+<div id="cur-ring"></div>
+
+<!-- Loader -->
+<div id="loader">
+  <div class="ld-logo">OTONOMOS</div>
+  <div class="ld-track"><div class="ld-fill" id="ld-fill"></div></div>
+  <div class="ld-num"  id="ld-num">0%</div>
+</div>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="#" class="nav-logo">
+    <svg class="logo-mark" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <polygon class="logo-mark-hex" points="16,2 28,9 28,23 16,30 4,23 4,9"/>
+      <circle class="logo-mark-inner" cx="16" cy="16" r="4" opacity="0.9"/>
+      <line x1="16" y1="6" x2="16" y2="12" stroke="#00D4B8" stroke-width="1"/>
+      <line x1="16" y1="20" x2="16" y2="26" stroke="#8B5CF6" stroke-width="1"/>
+    </svg>
+    <span class="logo-text-wrap">OTONOMOS</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#jurisdictions">Jurisdictions</a></li>
+    <li><a href="#platform">Platform</a></li>
+    <li><a href="#ai-wrap">AI Agents</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+  </ul>
+  <a href="#cta-band" class="btn-ghost">Book a Call</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <canvas id="globe-canvas"></canvas>
+  <div class="hero-grid"></div>
+  <div class="hero-vignette"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="hero-body">
+    <div class="hero-eyebrow" id="h-eyebrow">Global Corporate Infrastructure</div>
+    <h1 class="headline">
+      <span class="hl-line"><span class="hl-inner">We're the company</span></span>
+      <span class="hl-line"><span class="hl-inner hl-teal glitch" data-text="behind">behind</span></span>
+      <span class="hl-line"><span class="hl-inner">your company.</span></span>
+    </h1>
+    <p class="hero-sub" id="h-sub">
+      Order. Incorporate. Manage. 18+ jurisdictions, crypto-native payments, and an AI that handles the paperwork — all from one dashboard.
+    </p>
+    <div class="hero-ctas" id="h-ctas">
+      <a href="#jurisdictions" class="btn-primary">Explore Jurisdictions</a>
+      <a href="#cta-band" class="btn-text">Book a Free Call <span class="arr">↗</span></a>
+    </div>
+  </div>
+  <div class="hero-scroll-hint" id="h-scroll">
+    <div class="scroll-line"></div>
+    <span class="scroll-hint-label">Scroll to explore</span>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker" style="position:relative;z-index:2;">
+  <div class="ticker-inner">
+    <span class="ticker-item">Wyoming LLC<span class="gem">◆</span></span>
+    <span class="ticker-item">BVI Limited<span class="gem">◆</span></span>
+    <span class="ticker-item">Cayman Islands<span class="gem">◆</span></span>
+    <span class="ticker-item">Panama IBC<span class="gem">◆</span></span>
+    <span class="ticker-item">Singapore Pte Ltd<span class="gem">◆</span></span>
+    <span class="ticker-item">UAE FZCO<span class="gem">◆</span></span>
+    <span class="ticker-item">Marshall Islands<span class="gem">◆</span></span>
+    <span class="ticker-item">Hong Kong Ltd<span class="gem">◆</span></span>
+    <span class="ticker-item">Nevis LLC<span class="gem">◆</span></span>
+    <span class="ticker-item">Delaware Corp<span class="gem">◆</span></span>
+    <span class="ticker-item">Bahamas Foundation<span class="gem">◆</span></span>
+    <!-- duplicate for seamless loop -->
+    <span class="ticker-item">Wyoming LLC<span class="gem">◆</span></span>
+    <span class="ticker-item">BVI Limited<span class="gem">◆</span></span>
+    <span class="ticker-item">Cayman Islands<span class="gem">◆</span></span>
+    <span class="ticker-item">Panama IBC<span class="gem">◆</span></span>
+    <span class="ticker-item">Singapore Pte Ltd<span class="gem">◆</span></span>
+    <span class="ticker-item">UAE FZCO<span class="gem">◆</span></span>
+    <span class="ticker-item">Marshall Islands<span class="gem">◆</span></span>
+    <span class="ticker-item">Hong Kong Ltd<span class="gem">◆</span></span>
+    <span class="ticker-item">Nevis LLC<span class="gem">◆</span></span>
+    <span class="ticker-item">Delaware Corp<span class="gem">◆</span></span>
+    <span class="ticker-item">Bahamas Foundation<span class="gem">◆</span></span>
+  </div>
+</div>
+
+<!-- PARTNERS -->
+<section id="partners">
+  <div class="partners-label">Trusted by builders worldwide</div>
+  <!-- Row 1 — forward scroll -->
+  <div class="pm-row">
+    <div class="pm-track">
+      <span class="pm-logo"><span class="pm-dot"></span>MakerDAO</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>Ethereum Foundation</span>
+      <span class="pm-logo"><span class="pm-dot"></span>Gnosis</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>1inch Foundation</span>
+      <span class="pm-logo"><span class="pm-dot"></span>API3 Foundation</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>Klima DAO</span>
+      <span class="pm-logo"><span class="pm-dot"></span>ApeSwap Labs</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>Telos Foundation</span>
+      <span class="pm-logo"><span class="pm-dot"></span>BrahmaFi</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>Nexo</span>
+      <span class="pm-logo"><span class="pm-dot"></span>Aavegotchi DAO</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>PowerLoom</span>
+      <!-- duplicate -->
+      <span class="pm-logo"><span class="pm-dot"></span>MakerDAO</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>Ethereum Foundation</span>
+      <span class="pm-logo"><span class="pm-dot"></span>Gnosis</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>1inch Foundation</span>
+      <span class="pm-logo"><span class="pm-dot"></span>API3 Foundation</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>Klima DAO</span>
+      <span class="pm-logo"><span class="pm-dot"></span>ApeSwap Labs</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>Telos Foundation</span>
+      <span class="pm-logo"><span class="pm-dot"></span>BrahmaFi</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>Nexo</span>
+      <span class="pm-logo"><span class="pm-dot"></span>Aavegotchi DAO</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>PowerLoom</span>
+    </div>
+  </div>
+  <!-- Row 2 — reverse scroll -->
+  <div class="pm-row">
+    <div class="pm-track-r">
+      <span class="pm-logo purple"><span class="pm-dot"></span>Linkpool LLP</span>
+      <span class="pm-logo"><span class="pm-dot"></span>humanDAO</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>Redfox Labs</span>
+      <span class="pm-logo"><span class="pm-dot"></span>Status</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>Fluensure</span>
+      <span class="pm-logo"><span class="pm-dot"></span>Lynex Foundation</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>Continuum World</span>
+      <span class="pm-logo"><span class="pm-dot"></span>SubgraphDAO</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>DAOIQ</span>
+      <span class="pm-logo"><span class="pm-dot"></span>Strake Foundation</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>ApeBond</span>
+      <span class="pm-logo"><span class="pm-dot"></span>Creaticles</span>
+      <!-- duplicate -->
+      <span class="pm-logo purple"><span class="pm-dot"></span>Linkpool LLP</span>
+      <span class="pm-logo"><span class="pm-dot"></span>humanDAO</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>Redfox Labs</span>
+      <span class="pm-logo"><span class="pm-dot"></span>Status</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>Fluensure</span>
+      <span class="pm-logo"><span class="pm-dot"></span>Lynex Foundation</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>Continuum World</span>
+      <span class="pm-logo"><span class="pm-dot"></span>SubgraphDAO</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>DAOIQ</span>
+      <span class="pm-logo"><span class="pm-dot"></span>Strake Foundation</span>
+      <span class="pm-logo purple"><span class="pm-dot"></span>ApeBond</span>
+      <span class="pm-logo"><span class="pm-dot"></span>Creaticles</span>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section id="stats" style="position:relative;">
+  <div class="stats-wrap">
+    <div class="stat">
+      <div class="stat-n"><span class="cnt" data-t="18">0</span><span class="u">+</span></div>
+      <div class="stat-lbl">Global Jurisdictions</div>
+    </div>
+    <div class="stat">
+      <div class="stat-n"><span class="cnt" data-t="1000">0</span><span class="u">+</span></div>
+      <div class="stat-lbl">Companies Formed</div>
+    </div>
+    <div class="stat">
+      <div class="stat-n"><span class="cnt" data-t="5">0</span><span class="u">+</span></div>
+      <div class="stat-lbl">Years of Expertise</div>
+    </div>
+    <div class="stat">
+      <div class="stat-n"><span class="cnt" data-t="100">0</span><span class="u">%</span></div>
+      <div class="stat-lbl">Crypto Native</div>
+    </div>
+  </div>
+</section>
+
+<!-- PLATFORM -->
+<section id="platform" style="position:relative;">
+  <div class="section-orb" style="width:500px;height:500px;background:radial-gradient(circle,rgba(139,92,246,.09) 0%,transparent 70%);top:-80px;right:-60px;"></div>
+  <div class="section-orb" style="width:300px;height:300px;background:radial-gradient(circle,rgba(0,212,184,.06) 0%,transparent 70%);bottom:0;left:10%;"></div>
+  <div class="pf-head">
+    <div>
+      <div class="s-tag">Platform</div>
+      <h2 class="s-title rv">One dashboard.<br>Every entity.</h2>
+    </div>
+    <p class="s-sub rv">
+      Order and manage your entities all over the globe from your browser. AI-powered compliance, digital signing, and corporate actions — unified.
+    </p>
+  </div>
+  <div class="feat-grid">
+    <div class="feat-card rv">
+      <div class="feat-icon">⬡<span class="feat-num">01</span></div>
+      <h3 class="feat-title">Global Formation</h3>
+      <p class="feat-desc">Incorporate in 18+ jurisdictions instantly — from Wyoming LLCs to Cayman Web 3.0 Foundations. Order online in minutes.</p>
+    </div>
+    <div class="feat-card rv">
+      <div class="feat-icon">◉<span class="feat-num">02</span></div>
+      <h3 class="feat-title">Crypto Payments</h3>
+      <p class="feat-desc">Pay with major cryptocurrencies across all networks, or use traditional fiat. Your structure, your currency, your choice.</p>
+    </div>
+    <div class="feat-card rv">
+      <div class="feat-icon">⬚<span class="feat-num">03</span></div>
+      <h3 class="feat-title">Digital Signing</h3>
+      <p class="feat-desc">Sign resolutions, agreements, and filings digitally. Full legal compliance without the paper trail — or the waiting.</p>
+    </div>
+    <div class="feat-card rv">
+      <div class="feat-icon">◈<span class="feat-num">04</span></div>
+      <h3 class="feat-title">Compliance Engine</h3>
+      <p class="feat-desc">Automated tracking of filing deadlines, annual renewals, and regulatory requirements across every entity you own.</p>
+    </div>
+  </div>
+</section>
+
+<!-- JURISDICTIONS -->
+<section id="jurisdictions">
+  <div class="juri-head">
+    <div class="s-tag">Jurisdictions</div>
+    <h2 class="s-title rv">Incorporate <span style="color:var(--teal)">anywhere.</span></h2>
+  </div>
+  <div class="juri-scroll" id="juri-scroll">
+    <div class="juri-card rv">
+      <div class="juri-flag">🇺🇸</div>
+      <div class="juri-name">Wyoming</div>
+      <div class="juri-type">LLC</div>
+      <div class="juri-price">$269</div>
+      <div class="juri-plbl">Starting price</div>
+      <div class="juri-tags">
+        <span class="juri-tag">Privacy</span>
+        <span class="juri-tag">No State Tax</span>
+        <span class="juri-tag">Crypto Friendly</span>
+      </div>
+    </div>
+    <div class="juri-card rv">
+      <div class="juri-flag">🇻🇬</div>
+      <div class="juri-name">BVI</div>
+      <div class="juri-type">Limited Company</div>
+      <div class="juri-price">$2,616</div>
+      <div class="juri-plbl">Starting price</div>
+      <div class="juri-tags">
+        <span class="juri-tag">Offshore</span>
+        <span class="juri-tag">Tax Neutral</span>
+        <span class="juri-tag">Web3 Ready</span>
+      </div>
+    </div>
+    <div class="juri-card rv">
+      <div class="juri-flag">🇰🇾</div>
+      <div class="juri-name">Cayman Islands</div>
+      <div class="juri-type">Web 3.0 Foundation</div>
+      <div class="juri-price">$7,357</div>
+      <div class="juri-plbl">Starting price</div>
+      <div class="juri-tags">
+        <span class="juri-tag">Foundation</span>
+        <span class="juri-tag">DAO Structure</span>
+        <span class="juri-tag">Prestige</span>
+      </div>
+    </div>
+    <div class="juri-card rv">
+      <div class="juri-flag">🇵🇦</div>
+      <div class="juri-name">Panama</div>
+      <div class="juri-type">IBC</div>
+      <div class="juri-price">$1,495</div>
+      <div class="juri-plbl">Starting price</div>
+      <div class="juri-tags">
+        <span class="juri-tag">Privacy</span>
+        <span class="juri-tag">Zero Tax</span>
+        <span class="juri-tag">LATAM Hub</span>
+      </div>
+    </div>
+    <div class="juri-card rv">
+      <div class="juri-flag">🇸🇬</div>
+      <div class="juri-name">Singapore</div>
+      <div class="juri-type">Pte Ltd</div>
+      <div class="juri-price">$1,890</div>
+      <div class="juri-plbl">Starting price</div>
+      <div class="juri-tags">
+        <span class="juri-tag">Asia Hub</span>
+        <span class="juri-tag">MAS Regulated</span>
+        <span class="juri-tag">Credibility</span>
+      </div>
+    </div>
+    <div class="juri-card rv">
+      <div class="juri-flag">🇦🇪</div>
+      <div class="juri-name">UAE</div>
+      <div class="juri-type">FZCO</div>
+      <div class="juri-price">$3,200</div>
+      <div class="juri-plbl">Starting price</div>
+      <div class="juri-tags">
+        <span class="juri-tag">Free Zone</span>
+        <span class="juri-tag">Zero Tax</span>
+        <span class="juri-tag">MENA Gateway</span>
+      </div>
+    </div>
+    <div class="juri-card rv">
+      <div class="juri-flag">🇲🇭</div>
+      <div class="juri-name">Marshall Islands</div>
+      <div class="juri-type">LLC / Foundation</div>
+      <div class="juri-price">$1,200</div>
+      <div class="juri-plbl">Starting price</div>
+      <div class="juri-tags">
+        <span class="juri-tag">Privacy</span>
+        <span class="juri-tag">DAO Friendly</span>
+        <span class="juri-tag">Low Cost</span>
+      </div>
+    </div>
+  </div>
+  <div class="drag-hint">Drag to explore more jurisdictions</div>
+</section>
+
+<!-- AI SECTION -->
+<section id="ai-wrap" style="position:relative;">
+  <div class="ai-grid">
+    <div>
+      <div class="s-tag">AI Corporate Agent</div>
+      <h2 class="s-title rv">Your AI knows<br>corporate law.</h2>
+      <div class="ai-feats">
+        <div class="ai-feat rv">
+          <div class="ai-feat-ico">⚡</div>
+          <div>
+            <div class="ai-feat-title">Automated Filings</div>
+            <p class="ai-feat-desc">Prepare and submit resolutions, annual reports, and regulatory filings automatically — across all your entities.</p>
+          </div>
+        </div>
+        <div class="ai-feat rv">
+          <div class="ai-feat-ico">◎</div>
+          <div>
+            <div class="ai-feat-title">Document Intelligence</div>
+            <p class="ai-feat-desc">Analyze, generate, and manage corporate documents with AI trained on global corporate law in 18+ jurisdictions.</p>
+          </div>
+        </div>
+        <div class="ai-feat rv">
+          <div class="ai-feat-ico">◈</div>
+          <div>
+            <div class="ai-feat-title">Compliance Monitoring</div>
+            <p class="ai-feat-desc">Real-time alerts and automated actions for deadline tracking across every entity in your global portfolio.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="ai-box rv">
+      <div class="ai-box-bar">
+        <div class="ai-dots">
+          <div class="ai-dot"></div>
+          <div class="ai-dot"></div>
+          <div class="ai-dot"></div>
+        </div>
+        <div class="ai-title">OTONOMIST AI — v2.4</div>
+      </div>
+      <div class="chat">
+        <div class="msg u">Draft an annual resolution for my Cayman Foundation for 2025</div>
+        <div class="msg b">
+          <strong>Drafting resolution…</strong><br><br>
+          WRITTEN RESOLUTION OF THE SOLE DIRECTOR of FOUNDATION CO. LTD., a company incorporated in the Cayman Islands (Company No. 123456). IT IS HEREBY RESOLVED that the financial statements for year ending 31 December 2025 are approved and adopted…
+        </div>
+        <div class="msg u">Add a clause for the token distribution event</div>
+        <div class="typing">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="px-head">
+    <div>
+      <div class="s-tag">Pricing</div>
+      <h2 class="s-title rv">Transparent.<br>No surprises.</h2>
+    </div>
+    <p class="s-sub rv">Final pricing depends on structure, complexity and optional services. All prices include registered agent, government fees, and our platform fee.</p>
+  </div>
+  <div class="px-grid">
+    <div class="px-card rv">
+      <div class="px-jur">United States</div>
+      <div class="px-name">Wyoming LLC</div>
+      <div class="px-price">$269</div>
+      <div class="px-note">Starting price</div>
+      <div class="px-div"></div>
+      <ul class="px-feats">
+        <li>Registered Agent (1 year)</li>
+        <li>State filing fees included</li>
+        <li>Operating Agreement</li>
+        <li>EIN application</li>
+        <li>Dashboard access</li>
+      </ul>
+      <a href="#" class="px-btn">Order Now</a>
+    </div>
+    <div class="px-card hot rv">
+      <div class="px-badge">POPULAR</div>
+      <div class="px-jur">British Virgin Islands</div>
+      <div class="px-name">BVI Limited</div>
+      <div class="px-price">$2,616</div>
+      <div class="px-note">Starting price</div>
+      <div class="px-div"></div>
+      <ul class="px-feats">
+        <li>Registered Agent (1 year)</li>
+        <li>Government fees included</li>
+        <li>M&amp;A and Articles</li>
+        <li>Share certificates</li>
+        <li>AI corporate agent</li>
+      </ul>
+      <a href="#" class="px-btn">Order Now</a>
+    </div>
+    <div class="px-card rv">
+      <div class="px-jur">Panama</div>
+      <div class="px-name">Panama IBC</div>
+      <div class="px-price">$1,495</div>
+      <div class="px-note">Starting price</div>
+      <div class="px-div"></div>
+      <ul class="px-feats">
+        <li>Registered Agent (1 year)</li>
+        <li>Government fees included</li>
+        <li>Corporate documents</li>
+        <li>Bank intro available</li>
+        <li>Dashboard access</li>
+      </ul>
+      <a href="#" class="px-btn">Order Now</a>
+    </div>
+    <div class="px-card rv">
+      <div class="px-jur">Cayman Islands</div>
+      <div class="px-name">Web 3.0 Foundation</div>
+      <div class="px-price">$7,357</div>
+      <div class="px-note">Starting price</div>
+      <div class="px-div"></div>
+      <ul class="px-feats">
+        <li>Registered Office (1 year)</li>
+        <li>Government fees included</li>
+        <li>Foundation documents</li>
+        <li>DAO structure support</li>
+        <li>Full AI agent access</li>
+      </ul>
+      <a href="#" class="px-btn">Order Now</a>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section id="testimonials">
+  <div class="tm-head">
+    <div class="s-tag">Social Proof</div>
+    <h2 class="s-title rv">1,000+ builders<br>incorporated.</h2>
+  </div>
+  <div class="tm-track">
+    <div class="tm-card">
+      <div class="tm-stars">★★★★★</div>
+      <p class="tm-quote">"Otonomos has been really helpful with quickly setting up a Cayman Web 3.0 Foundation in the early stages of our protocol launch."</p>
+      <div class="tm-author"><div class="tm-av">JK</div><div><div class="tm-name">Julian K.</div><div class="tm-role">Founder, ApeBond</div></div></div>
+    </div>
+    <div class="tm-card">
+      <div class="tm-stars">★★★★★</div>
+      <p class="tm-quote">"Working with Otonomos felt less like hiring a service provider and more like adding an experienced extension to the team."</p>
+      <div class="tm-author"><div class="tm-av">RH</div><div><div class="tm-name">Rod H.</div><div class="tm-role">Managing Partner, HODL Ventures</div></div></div>
+    </div>
+    <div class="tm-card">
+      <div class="tm-stars">★★★★★</div>
+      <p class="tm-quote">"The speed and efficiency with which Otonomos operates is unmatched. We incorporated our BVI entity in under 48 hours. Truly remarkable."</p>
+      <div class="tm-author"><div class="tm-av">AM</div><div><div class="tm-name">Alex M.</div><div class="tm-role">CTO, DeFi Protocol</div></div></div>
+    </div>
+    <div class="tm-card">
+      <div class="tm-stars">★★★★★</div>
+      <p class="tm-quote">"Finally a service that understands crypto-native companies. Paying with ETH for company formation was seamless, fast, and surprisingly simple."</p>
+      <div class="tm-author"><div class="tm-av">SL</div><div><div class="tm-name">Sarah L.</div><div class="tm-role">CEO, NFT Platform</div></div></div>
+    </div>
+    <div class="tm-card">
+      <div class="tm-stars">★★★★★</div>
+      <p class="tm-quote">"The AI agent has transformed how we manage our entity portfolio. Corporate actions that used to take days now take minutes."</p>
+      <div class="tm-author"><div class="tm-av">TK</div><div><div class="tm-name">Thomas K.</div><div class="tm-role">General Partner, Crypto Fund</div></div></div>
+    </div>
+    <!-- Duplicate set for seamless loop -->
+    <div class="tm-card">
+      <div class="tm-stars">★★★★★</div>
+      <p class="tm-quote">"Otonomos has been really helpful with quickly setting up a Cayman Web 3.0 Foundation in the early stages of our protocol launch."</p>
+      <div class="tm-author"><div class="tm-av">JK</div><div><div class="tm-name">Julian K.</div><div class="tm-role">Founder, ApeBond</div></div></div>
+    </div>
+    <div class="tm-card">
+      <div class="tm-stars">★★★★★</div>
+      <p class="tm-quote">"Working with Otonomos felt less like hiring a service provider and more like adding an experienced extension to the team."</p>
+      <div class="tm-author"><div class="tm-av">RH</div><div><div class="tm-name">Rod H.</div><div class="tm-role">Managing Partner, HODL Ventures</div></div></div>
+    </div>
+    <div class="tm-card">
+      <div class="tm-stars">★★★★★</div>
+      <p class="tm-quote">"The speed and efficiency with which Otonomos operates is unmatched. We incorporated our BVI entity in under 48 hours. Truly remarkable."</p>
+      <div class="tm-author"><div class="tm-av">AM</div><div><div class="tm-name">Alex M.</div><div class="tm-role">CTO, DeFi Protocol</div></div></div>
+    </div>
+    <div class="tm-card">
+      <div class="tm-stars">★★★★★</div>
+      <p class="tm-quote">"Finally a service that understands crypto-native companies. Paying with ETH for company formation was seamless, fast, and surprisingly simple."</p>
+      <div class="tm-author"><div class="tm-av">SL</div><div><div class="tm-name">Sarah L.</div><div class="tm-role">CEO, NFT Platform</div></div></div>
+    </div>
+    <div class="tm-card">
+      <div class="tm-stars">★★★★★</div>
+      <p class="tm-quote">"The AI agent has transformed how we manage our entity portfolio. Corporate actions that used to take days now take minutes."</p>
+      <div class="tm-author"><div class="tm-av">TK</div><div><div class="tm-name">Thomas K.</div><div class="tm-role">General Partner, Crypto Fund</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA BAND -->
+<div id="cta-band" class="rv">
+  <div class="cta-tagline">Ready to incorporate?</div>
+  <h2 class="cta-title">Your global company<br>is one click away.</h2>
+  <p class="cta-sub">Join 1,000+ founders who chose Otonomos to build their corporate foundation.</p>
+  <div class="cta-actions">
+    <a href="#jurisdictions" class="btn-primary">Shop Jurisdictions</a>
+    <a href="#" class="btn-ghost">Book a Free Call ↗</a>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="ft-top">
+    <div>
+      <a href="#" class="ft-brand-logo">
+        <svg class="logo-mark" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <polygon class="logo-mark-hex" points="16,2 28,9 28,23 16,30 4,23 4,9"/>
+          <circle class="logo-mark-inner" cx="16" cy="16" r="4" opacity="0.9"/>
+          <line x1="16" y1="6" x2="16" y2="12" stroke="#00D4B8" stroke-width="1"/>
+          <line x1="16" y1="20" x2="16" y2="26" stroke="#8B5CF6" stroke-width="1"/>
+        </svg>
+        <span class="ft-brand-name">OTONOMOS</span>
+      </a>
+      <p class="ft-tagline">We're the company behind your company. Global corporate infrastructure for the internet era.</p>
+      <div class="ft-socials">
+        <a href="#" class="ft-social">Twitter</a>
+        <a href="#" class="ft-social">LinkedIn</a>
+        <a href="#" class="ft-social">Telegram</a>
+      </div>
+    </div>
+    <div>
+      <div class="ft-col-hd">Jurisdictions</div>
+      <ul class="ft-links">
+        <li><a href="#">Wyoming LLC</a></li>
+        <li><a href="#">BVI Limited</a></li>
+        <li><a href="#">Cayman Foundation</a></li>
+        <li><a href="#">Panama IBC</a></li>
+        <li><a href="#">Singapore Pte Ltd</a></li>
+        <li><a href="#">UAE FZCO</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="ft-col-hd">Platform</div>
+      <ul class="ft-links">
+        <li><a href="#">Dashboard</a></li>
+        <li><a href="#">AI Corporate Agent</a></li>
+        <li><a href="#">Document Signing</a></li>
+        <li><a href="#">Compliance</a></li>
+        <li><a href="#">Partners</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="ft-col-hd">Company</div>
+      <ul class="ft-links">
+        <li><a href="#">About</a></li>
+        <li><a href="#">Pricing</a></li>
+        <li><a href="#">Otonomist Blog</a></li>
+        <li><a href="#">Helpdesk</a></li>
+        <li><a href="#">Book a Free Call</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="ft-bottom">
+    <div class="ft-copy">© 2025 OTONOMOS — ALL RIGHTS RESERVED</div>
+    <div class="ft-copy">Privacy Policy · Terms of Service</div>
+  </div>
+</footer>
+
+<!-- SCRIPTS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+
+<script>
+/* =============================================
+   CURSOR
+============================================= */
+const curDot  = document.getElementById('cur-dot');
+const curRing = document.getElementById('cur-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  gsap.to(curDot, { x: mx, y: my, duration: .08, overwrite: true });
+});
+
+(function ringLoop() {
+  rx += (mx - rx) * .11;
+  ry += (my - ry) * .11;
+  gsap.set(curRing, { x: rx, y: ry });
+  requestAnimationFrame(ringLoop);
+})();
+
+document.querySelectorAll('a,button,.juri-card,.feat-card,.px-card,.tm-card').forEach(el => {
+  el.addEventListener('mouseenter', () => curRing.classList.add('expanded'));
+  el.addEventListener('mouseleave', () => curRing.classList.remove('expanded'));
+});
+
+/* =============================================
+   SCROLL PROGRESS BAR
+============================================= */
+const pbar = document.getElementById('progress-bar');
+document.addEventListener('scroll', () => {
+  const pct = window.scrollY / (document.body.scrollHeight - window.innerHeight) * 100;
+  pbar.style.width = pct + '%';
+});
+
+/* =============================================
+   STARFIELD
+============================================= */
+(function(){
+  const sf = document.getElementById('starfield');
+  if(!sf) return;
+  const sc = sf.getContext('2d');
+  let W = window.innerWidth, H = window.innerHeight;
+  sf.width = W; sf.height = H;
+
+  // Stars with x,y,r,alpha,speed,twinkleOffset
+  const stars = Array.from({length: 180}, () => ({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    r: Math.random() * 1.1 + 0.15,
+    alpha: Math.random(),
+    spd: Math.random() * 0.004 + 0.001,
+    off: Math.random() * Math.PI * 2,
+    // Some stars are purple
+    purple: Math.random() < 0.2
+  }));
+
+  // Nebula patches (very subtle background blobs)
+  const nebulae = [
+    { x: W * 0.15, y: H * 0.25, r: 220, c: 'rgba(139,92,246,' },
+    { x: W * 0.8,  y: H * 0.6,  r: 180, c: 'rgba(0,212,184,'  },
+    { x: W * 0.5,  y: H * 0.85, r: 160, c: 'rgba(139,92,246,' },
+  ];
+
+  let t = 0;
+  function drawSF() {
+    sc.clearRect(0, 0, W, H);
+    t += 0.008;
+
+    // Draw nebulae
+    nebulae.forEach(nb => {
+      const pulse = 0.018 + 0.006 * Math.sin(t + nb.x);
+      const g = sc.createRadialGradient(nb.x, nb.y, 0, nb.x, nb.y, nb.r);
+      g.addColorStop(0,   nb.c + pulse.toFixed(3) + ')');
+      g.addColorStop(0.5, nb.c + (pulse * 0.3).toFixed(3) + ')');
+      g.addColorStop(1,   nb.c + '0)');
+      sc.fillStyle = g;
+      sc.beginPath();
+      sc.arc(nb.x, nb.y, nb.r, 0, Math.PI * 2);
+      sc.fill();
+    });
+
+    // Draw stars
+    stars.forEach(s => {
+      const a = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(t * 80 * s.spd + s.off));
+      sc.beginPath();
+      sc.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      sc.fillStyle = s.purple
+        ? `rgba(167,139,250,${a.toFixed(2)})`
+        : `rgba(220,240,255,${a.toFixed(2)})`;
+      sc.fill();
+    });
+
+    requestAnimationFrame(drawSF);
+  }
+  drawSF();
+
+  window.addEventListener('resize', () => {
+    W = window.innerWidth; H = window.innerHeight;
+    sf.width = W; sf.height = H;
+  });
+})();
+
+/* =============================================
+   GLOBE CANVAS
+============================================= */
+const canvas = document.getElementById('globe-canvas');
+const ctx    = canvas.getContext('2d');
+
+function buildGlobe() {
+  const W = canvas.offsetWidth  || 680;
+  const H = canvas.offsetHeight || 680;
+  canvas.width  = W;
+  canvas.height = H;
+  const cx = W / 2, cy = H / 2;
+  const R  = Math.min(W, H) * .43;
+
+  /* Fibonacci sphere */
+  const pts = [];
+  const PHI = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < 1800; i++) {
+    const y  = 1 - (i / 1799) * 2;
+    const r  = Math.sqrt(1 - y * y);
+    const th = PHI * i;
+    // 25% of points are purple
+    const isPurple = (i % 4 === 0);
+    pts.push({ x: Math.cos(th) * r, y, z: Math.sin(th) * r, purple: isPurple });
+  }
+
+  /* Grid lines */
+  const lines = [];
+  for (let lat = -80; lat <= 80; lat += 20) {
+    const arr = [];
+    const lr  = lat * Math.PI / 180;
+    for (let lng = 0; lng <= 362; lng += 3) {
+      const gr = lng * Math.PI / 180;
+      arr.push({ x: Math.cos(lr)*Math.cos(gr), y: Math.sin(lr), z: Math.cos(lr)*Math.sin(gr) });
+    }
+    lines.push(arr);
+  }
+  for (let lng = 0; lng < 360; lng += 24) {
+    const arr = [];
+    const gr  = lng * Math.PI / 180;
+    for (let lat = -90; lat <= 90; lat += 3) {
+      const lr = lat * Math.PI / 180;
+      arr.push({ x: Math.cos(lr)*Math.cos(gr), y: Math.sin(lr), z: Math.cos(lr)*Math.sin(gr) });
+    }
+    lines.push(arr);
+  }
+
+  let angle  = 0;
+  let mouseOffX = 0, mouseOffY = 0;
+
+  document.addEventListener('mousemove', e => {
+    mouseOffX = (e.clientX / window.innerWidth  - .5) * .12;
+    mouseOffY = (e.clientY / window.innerHeight - .5) * .06;
+  });
+
+  function project(p) {
+    const cA = Math.cos(angle + mouseOffX), sA = Math.sin(angle + mouseOffX);
+    const x  = p.x * cA - p.z * sA;
+    const z  = p.x * sA + p.z * cA;
+    const cB = Math.cos(.28 + mouseOffY), sB = Math.sin(.28 + mouseOffY);
+    const y2 = p.y * cB - z * sB;
+    const z2 = p.y * sB + z * cB;
+    const fov   = 2.6;
+    const scale = fov / (fov + z2);
+    return { sx: cx + x * R * scale, sy: cy + y2 * R * scale, z: z2, sc: scale };
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    angle += .0015;
+
+    /* Grid */
+    lines.forEach(line => {
+      ctx.beginPath();
+      let skip = true;
+      line.forEach(p => {
+        const pr = project(p);
+        if (pr.z < -.15) { skip = true; return; }
+        skip ? ctx.moveTo(pr.sx, pr.sy) : ctx.lineTo(pr.sx, pr.sy);
+        skip = false;
+      });
+      ctx.strokeStyle = 'rgba(0,212,184,.07)';
+      ctx.lineWidth   = .6;
+      ctx.stroke();
+    });
+
+    /* Points */
+    pts.map(p => ({ ...p, ...project(p) }))
+       .filter(p => p.z > 0)
+       .sort((a, b) => a.z - b.z)
+       .forEach(p => {
+          const alpha = (.5 + p.z * .5) * .85;
+          const size  = p.sc * 1.6;
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, size, 0, Math.PI * 2);
+          if (p.purple) {
+            ctx.fillStyle = `rgba(139,92,246,${(alpha * .9).toFixed(2)})`;
+          } else {
+            ctx.fillStyle = `rgba(0,212,184,${alpha.toFixed(2)})`;
+          }
+          ctx.fill();
+       });
+
+    /* Glow — dual teal + purple */
+    const g = ctx.createRadialGradient(cx, cy, R * .1, cx, cy, R * 1.05);
+    g.addColorStop(0,   'rgba(139,92,246,.08)');
+    g.addColorStop(0.4, 'rgba(0,212,184,.06)');
+    g.addColorStop(1,   'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 1.05, 0, Math.PI * 2);
+    ctx.fill();
+
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+buildGlobe();
+window.addEventListener('resize', buildGlobe);
+
+/* =============================================
+   LOADER
+============================================= */
+const ldFill = document.getElementById('ld-fill');
+const ldNum  = document.getElementById('ld-num');
+let prog = 0;
+const ldInt = setInterval(() => {
+  prog += Math.random() * 18;
+  if (prog >= 100) {
+    prog = 100;
+    clearInterval(ldInt);
+    setTimeout(launchSite, 180);
+  }
+  ldFill.style.width = prog + '%';
+  ldNum.textContent  = Math.floor(prog) + '%';
+}, 75);
+
+function launchSite() {
+  gsap.to('#loader', {
+    opacity: 0, duration: .75, ease: 'power2.inOut',
+    onComplete() {
+      document.getElementById('loader').style.display = 'none';
+      canvas.style.opacity = '.65';
+      initScrollAnimations();
+      heroEntrance();
+    }
+  });
+}
+
+/* =============================================
+   HERO ENTRANCE
+============================================= */
+function heroEntrance() {
+  const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+  tl.to('#h-eyebrow',    { opacity: 1, y: 0, duration: .8 }, .1)
+    .to('.hl-inner',     { y: '0%',  duration: 1.05, stagger: .14 }, .2)
+    .to('#h-sub',        { opacity: 1, y: 0, duration: .9 }, .6)
+    .to('#h-ctas',       { opacity: 1, y: 0, duration: .8 }, .8)
+    .to('#h-scroll',     { opacity: 1, duration: .6 }, 1.1);
+}
+
+/* =============================================
+   SCROLL ANIMATIONS
+============================================= */
+function initScrollAnimations() {
+  gsap.registerPlugin(ScrollTrigger);
+
+  /* Lenis */
+  let lenis;
+  try {
+    lenis = new Lenis({ duration: 1.35, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(time => lenis.raf(time * 1000));
+    gsap.ticker.lagSmoothing(0);
+  } catch(e) { /* Lenis unavailable, fallback to native */ }
+
+  /* Nav */
+  ScrollTrigger.create({
+    start: 'top -60px',
+    onUpdate(self) {
+      document.getElementById('nav').classList.toggle('solid', self.scroll() > 60);
+    }
+  });
+
+  /* Generic reveal */
+  document.querySelectorAll('.rv').forEach(el => {
+    gsap.fromTo(el,
+      { opacity: 0, y: 52 },
+      { opacity: 1, y: 0, duration: .9, ease: 'power3.out',
+        scrollTrigger: { trigger: el, start: 'top 86%', once: true }
+      }
+    );
+  });
+
+  /* Stats counter */
+  document.querySelectorAll('.cnt').forEach(el => {
+    const target = +el.dataset.t;
+    ScrollTrigger.create({
+      trigger: el, start: 'top 82%', once: true,
+      onEnter() {
+        gsap.to({ v: 0 }, {
+          v: target, duration: 2.2, ease: 'power2.out',
+          onUpdate() { el.textContent = Math.floor(this.targets()[0].v); }
+        });
+      }
+    });
+  });
+
+  /* Feature cards stagger */
+  gsap.fromTo('.feat-card',
+    { opacity: 0, y: 44 },
+    { opacity: 1, y: 0, duration: .75, stagger: .1, ease: 'power3.out',
+      scrollTrigger: { trigger: '.feat-grid', start: 'top 78%', once: true }
+    }
+  );
+
+  /* Jurisdiction cards stagger */
+  gsap.fromTo('.juri-card',
+    { opacity: 0, x: 50 },
+    { opacity: 1, x: 0, duration: .7, stagger: .09, ease: 'power3.out',
+      scrollTrigger: { trigger: '#juri-scroll', start: 'top 78%', once: true }
+    }
+  );
+
+  /* AI features */
+  gsap.fromTo('.ai-feat',
+    { opacity: 0, x: -40 },
+    { opacity: 1, x: 0, duration: .7, stagger: .12, ease: 'power3.out',
+      scrollTrigger: { trigger: '#ai-wrap', start: 'top 72%', once: true }
+    }
+  );
+
+  /* Pricing cards */
+  gsap.fromTo('.px-card',
+    { opacity: 0, y: 40 },
+    { opacity: 1, y: 0, duration: .7, stagger: .1, ease: 'power3.out',
+      scrollTrigger: { trigger: '.px-grid', start: 'top 76%', once: true }
+    }
+  );
+
+  /* Section titles line-by-line */
+  document.querySelectorAll('.s-title').forEach(el => {
+    gsap.fromTo(el,
+      { opacity: 0, y: 48 },
+      { opacity: 1, y: 0, duration: 1, ease: 'power3.out',
+        scrollTrigger: { trigger: el, start: 'top 84%', once: true }
+      }
+    );
+  });
+}
+
+/* =============================================
+   DRAGGABLE SCROLL — JURISDICTIONS
+============================================= */
+const js  = document.getElementById('juri-scroll');
+let dn = false, sx = 0, sl = 0;
+js.addEventListener('mousedown',  e => { dn = true; js.classList.add('grabbing'); sx = e.pageX - js.offsetLeft; sl = js.scrollLeft; });
+js.addEventListener('mouseleave', () => { dn = false; js.classList.remove('grabbing'); });
+js.addEventListener('mouseup',    () => { dn = false; js.classList.remove('grabbing'); });
+js.addEventListener('mousemove',  e => {
+  if (!dn) return;
+  e.preventDefault();
+  js.scrollLeft = sl - (e.pageX - js.offsetLeft - sx) * 1.4;
+});
+</script>
+</body>
+</html>
