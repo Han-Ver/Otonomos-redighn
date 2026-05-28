@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
   <title>Otonomos — The Company Behind Your Company</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -303,7 +305,7 @@
     /* ---- STATS ---- */
     #stats { padding: var(--pv) var(--ph); }
     .stats-wrap {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px,100%), 1fr));
+      display: grid; grid-template-columns: repeat(2, 1fr);
       background: var(--border); gap: 1px; border: 1px solid var(--border);
     }
     .stat {
@@ -484,7 +486,7 @@
     #pricing { padding: var(--pv) var(--ph); }
     .px-head { display: grid; grid-template-columns: 1fr; gap: 32px; align-items: end; margin-bottom: clamp(40px,5vw,72px); }
     .px-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px,100%), 1fr));
+      display: grid; grid-template-columns: repeat(2, 1fr);
       gap: 1px; background: var(--border); border: 1px solid var(--border);
     }
     .px-card {
