@@ -268,6 +268,21 @@
     @keyframes scrollrun { 0%{left:-100%} 50%{left:0%} 100%{left:100%} }
     .scroll-hint-label { font-family: var(--ff-mono); font-size: 9px; letter-spacing: .22em; color: var(--muted); }
 
+    /* ---- HEADLINE SHIMMER ---- */
+    @keyframes shimmer {
+      0%   { background-position: 200% center; }
+      100% { background-position: -200% center; }
+    }
+    .hl-teal {
+      background: linear-gradient(90deg,
+        var(--teal) 0%, var(--purple-bright) 30%,
+        var(--teal-bright) 60%, var(--teal) 100%);
+      background-size: 300% auto;
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 4.5s linear infinite;
+    }
+
     /* ---- GLITCH ---- */
     .glitch { position: relative; display: inline-block; }
     .glitch::before, .glitch::after {
@@ -275,12 +290,12 @@
       width: 100%; height: 100%;
     }
     .glitch::before {
-      color: #ff2255;
+      color: #ff2255; -webkit-text-fill-color: #ff2255;
       animation: g1 4s infinite;
       clip-path: polygon(0 15%, 100% 15%, 100% 35%, 0 35%);
     }
     .glitch::after {
-      color: var(--teal);
+      color: var(--teal); -webkit-text-fill-color: var(--teal);
       animation: g2 4s infinite;
       clip-path: polygon(0 60%, 100% 60%, 100% 78%, 0 78%);
     }
@@ -646,6 +661,75 @@
     .pm-logo .pm-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--teal); flex-shrink: 0; }
     .pm-logo.purple .pm-dot { background: var(--purple); }
 
+    /* ---- INTERACTIVE AURORA (JS-driven) ---- */
+    #aurora {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      will-change: background; transition: background 0.1s linear;
+    }
+
+    /* ---- MOUSE SPOTLIGHT ---- */
+    #mouse-glow {
+      position: fixed; pointer-events: none; z-index: 3;
+      width: 800px; height: 800px; border-radius: 50%;
+      background: radial-gradient(circle,
+        rgba(0,212,184,.048) 0%,
+        rgba(139,92,246,.022) 38%,
+        transparent 68%);
+      transform: translate(-50%,-50%);
+      mix-blend-mode: screen;
+      will-change: transform; top: 0; left: 0;
+    }
+
+    /* ---- CURSOR TRAIL CANVAS ---- */
+    #trail-canvas { position: fixed; inset: 0; z-index: 9799; pointer-events: none; }
+
+    /* ---- FLOATING PARTICLES CANVAS ---- */
+    #float-canvas { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+
+    /* ---- SCANLINES TEXTURE ---- */
+    .scanlines {
+      position: fixed; inset: 0; z-index: 9003; pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent 0px, transparent 3px,
+        rgba(0,0,0,.018) 3px, rgba(0,0,0,.018) 4px
+      );
+    }
+
+    /* ---- CARD 3D TILT ---- */
+    .feat-card, .px-card, .stat { transform-style: preserve-3d; will-change: transform; }
+
+    /* ---- ENHANCED CARD HOVER GLOWS ---- */
+    .feat-card:hover {
+      box-shadow: inset 0 0 80px rgba(0,212,184,.04), 0 28px 60px rgba(0,0,0,.35);
+    }
+    .feat-card:nth-child(2):hover, .feat-card:nth-child(4):hover {
+      box-shadow: inset 0 0 80px rgba(139,92,246,.07), 0 28px 60px rgba(0,0,0,.35);
+    }
+    .px-card:hover   { box-shadow: 0 24px 60px rgba(0,212,184,.06), inset 0 0 60px rgba(0,212,184,.03); }
+    .stat:hover      { box-shadow: inset 0 0 100px rgba(0,212,184,.05); }
+    .juri-card:hover { box-shadow: 0 24px 60px rgba(0,212,184,.08), inset 0 0 60px rgba(0,212,184,.03); }
+
+    /* ---- SECTION AMBIENT GLOW ---- */
+    #stats { overflow: hidden; }
+    #stats::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(ellipse 55% 70% at 20% 50%, rgba(0,212,184,.028) 0%, transparent 60%),
+        radial-gradient(ellipse 55% 70% at 80% 50%, rgba(139,92,246,.028) 0%, transparent 60%);
+    }
+    .stats-wrap { position: relative; z-index: 1; }
+
+    /* ---- VIGNETTE EDGES (subtle depth) ---- */
+    .page-vignette {
+      position: fixed; inset: 0; z-index: 9001; pointer-events: none;
+      background: radial-gradient(ellipse 100% 100% at 50% 50%,
+        transparent 55%, rgba(3,11,20,.55) 100%);
+    }
+
+    /* ---- SECTION TITLE GLOW ON ENTER ---- */
+    .s-title { transition: text-shadow .6s ease; }
+
     /* ---- RESPONSIVE ----
        All spacing/grids are fluid by default via clamp() + auto-fit.
        Only one breakpoint needed: mobile (≤640px) for structural changes.
@@ -665,6 +749,24 @@
   </style>
 </head>
 <body>
+
+<!-- Interactive aurora (JS-driven) -->
+<div id="aurora"></div>
+
+<!-- Page vignette -->
+<div class="page-vignette"></div>
+
+<!-- Mouse spotlight -->
+<div id="mouse-glow"></div>
+
+<!-- Cursor trail -->
+<canvas id="trail-canvas"></canvas>
+
+<!-- Floating ambient particles -->
+<canvas id="float-canvas"></canvas>
+
+<!-- Scanlines texture -->
+<div class="scanlines"></div>
 
 <!-- Starfield -->
 <canvas id="starfield"></canvas>
@@ -1245,28 +1347,159 @@
 
 <script>
 /* =============================================
+   GLOBAL MOUSE STATE
+============================================= */
+let mx = 0, my = 0, rx = 0, ry = 0;
+let mouseNX = 0.5, mouseNY = 0.5; // normalized 0–1
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  mouseNX = mx / window.innerWidth;
+  mouseNY = my / window.innerHeight;
+});
+
+/* =============================================
    CURSOR
 ============================================= */
 const curDot  = document.getElementById('cur-dot');
 const curRing = document.getElementById('cur-ring');
-let mx = 0, my = 0, rx = 0, ry = 0;
 
-document.addEventListener('mousemove', e => {
-  mx = e.clientX; my = e.clientY;
-  gsap.to(curDot, { x: mx, y: my, duration: .08, overwrite: true });
-});
-
-(function ringLoop() {
+gsap.ticker.add(() => {
+  gsap.set(curDot, { x: mx, y: my });
   rx += (mx - rx) * .11;
   ry += (my - ry) * .11;
   gsap.set(curRing, { x: rx, y: ry });
-  requestAnimationFrame(ringLoop);
-})();
+});
 
 document.querySelectorAll('a,button,.juri-card,.feat-card,.px-card,.tm-card').forEach(el => {
   el.addEventListener('mouseenter', () => curRing.classList.add('expanded'));
   el.addEventListener('mouseleave', () => curRing.classList.remove('expanded'));
 });
+
+/* =============================================
+   INTERACTIVE AURORA (mouse-reactive)
+============================================= */
+(function() {
+  const auroraEl = document.getElementById('aurora');
+  let ax = 0.5, ay = 0.5;
+  (function loop() {
+    ax += (mouseNX - ax) * 0.022;
+    ay += (mouseNY - ay) * 0.022;
+    const x1 = 6  + ax * 28,  y1 = 10 + ay * 22;
+    const x2 = 94 - ax * 28,  y2 = 88 - ay * 22;
+    const x3 = 48 + (ax-.5)*32, y3 = 105 + (ay-.5)*18;
+    auroraEl.style.background = `
+      radial-gradient(ellipse 72% 48% at ${x1}% ${y1}%, rgba(139,92,246,.13) 0%, transparent 55%),
+      radial-gradient(ellipse 58% 40% at ${x2}% ${y2}%, rgba(0,212,184,.09) 0%, transparent 50%),
+      radial-gradient(ellipse 44% 52% at ${x3}% ${y3}%, rgba(139,92,246,.08) 0%, transparent 55%)
+    `;
+    requestAnimationFrame(loop);
+  })();
+})();
+
+/* =============================================
+   MOUSE SPOTLIGHT
+============================================= */
+(function() {
+  const glow = document.getElementById('mouse-glow');
+  let gx = window.innerWidth/2, gy = window.innerHeight/2;
+  document.addEventListener('mousemove', e => {
+    gsap.to(glow, { x: e.clientX, y: e.clientY, duration: 1.4, ease: 'power2.out', overwrite: true });
+  });
+})();
+
+/* =============================================
+   CURSOR TRAIL PARTICLES
+============================================= */
+(function() {
+  const tc  = document.getElementById('trail-canvas');
+  const ctx = tc.getContext('2d');
+  let W = tc.width  = window.innerWidth;
+  let H = tc.height = window.innerHeight;
+  const parts = [];
+  let last = 0;
+
+  document.addEventListener('mousemove', e => {
+    const now = Date.now();
+    if (now - last < 18) return;
+    last = now;
+    for (let i = 0; i < 3; i++) parts.push({
+      x: e.clientX + (Math.random()-.5)*5,
+      y: e.clientY + (Math.random()-.5)*5,
+      r: Math.random()*2.5+.6,
+      a: .75 + Math.random()*.25,
+      dec: .024 + Math.random()*.018,
+      vx: (Math.random()-.5)*1.3,
+      vy: (Math.random()-.5)*1.3 - .35,
+      p: Math.random() < .35
+    });
+  });
+
+  (function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (let i = parts.length-1; i >= 0; i--) {
+      const p = parts[i];
+      p.x += p.vx; p.y += p.vy; p.r *= .96; p.a -= p.dec;
+      if (p.a <= 0) { parts.splice(i, 1); continue; }
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fillStyle = p.p
+        ? `rgba(167,139,250,${p.a.toFixed(2)})`
+        : `rgba(0,212,184,${p.a.toFixed(2)})`;
+      ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  })();
+
+  window.addEventListener('resize', () => {
+    W = tc.width  = window.innerWidth;
+    H = tc.height = window.innerHeight;
+  });
+})();
+
+/* =============================================
+   FLOATING AMBIENT PARTICLES
+============================================= */
+(function() {
+  const fc  = document.getElementById('float-canvas');
+  const ctx = fc.getContext('2d');
+  let W = fc.width  = window.innerWidth;
+  let H = fc.height = window.innerHeight;
+
+  const fp = Array.from({length: 90}, () => ({
+    x:  Math.random() * W,
+    y:  Math.random() * H,
+    r:  Math.random() * 1.3 + .2,
+    vy: -(Math.random() * .38 + .07),
+    vx: (Math.random()-.5) * .16,
+    a:  Math.random() * .22 + .04,
+    p:  Math.random() < .3,
+    wander: Math.random() * Math.PI * 2,
+    ws: Math.random() * .012 + .004
+  }));
+
+  (function draw() {
+    ctx.clearRect(0, 0, W, H);
+    fp.forEach(p => {
+      p.wander += p.ws;
+      p.x += p.vx + Math.sin(p.wander) * .14;
+      p.y += p.vy;
+      if (p.y < -8) { p.y = H + 8; p.x = Math.random() * W; }
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fillStyle = p.p
+        ? `rgba(167,139,250,${p.a.toFixed(2)})`
+        : `rgba(0,212,184,${p.a.toFixed(2)})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  })();
+
+  window.addEventListener('resize', () => {
+    W = fc.width = window.innerWidth;
+    H = fc.height = window.innerHeight;
+  });
+})();
 
 /* =============================================
    SCROLL PROGRESS BAR
@@ -1288,14 +1521,14 @@ document.addEventListener('scroll', () => {
   sf.width = W; sf.height = H;
 
   // Stars with x,y,r,alpha,speed,twinkleOffset
-  const stars = Array.from({length: 180}, () => ({
+  const stars = Array.from({length: 220}, () => ({
     x: Math.random() * W,
     y: Math.random() * H,
-    r: Math.random() * 1.1 + 0.15,
+    ox: 0, oy: 0,              // original position offset
+    r: Math.random() * 1.2 + 0.15,
     alpha: Math.random(),
     spd: Math.random() * 0.004 + 0.001,
     off: Math.random() * Math.PI * 2,
-    // Some stars are purple
     purple: Math.random() < 0.2
   }));
 
@@ -1324,15 +1557,31 @@ document.addEventListener('scroll', () => {
       sc.fill();
     });
 
-    // Draw stars
+    // Draw stars (mouse-reactive — nearby stars brighten and drift)
     stars.forEach(s => {
-      const a = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(t * 80 * s.spd + s.off));
+      const dx = s.x - mx, dy = s.y - my;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      const prox = Math.max(0, 1 - dist / 180);
+      // Gentle drift toward cursor
+      s.ox += (-dx/Math.max(dist,1) * prox * .4 - s.ox) * .08;
+      s.oy += (-dy/Math.max(dist,1) * prox * .4 - s.oy) * .08;
+      const baseA = 0.22 + 0.52 * (0.5 + 0.5 * Math.sin(t * 80 * s.spd + s.off));
+      const a = Math.min(1, baseA + prox * .55);
+      const rr = s.r * (1 + prox * 1.4);
       sc.beginPath();
-      sc.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      sc.arc(s.x + s.ox, s.y + s.oy, rr, 0, Math.PI * 2);
       sc.fillStyle = s.purple
         ? `rgba(167,139,250,${a.toFixed(2)})`
         : `rgba(220,240,255,${a.toFixed(2)})`;
       sc.fill();
+      // Small glow on very bright/close stars
+      if (prox > .5) {
+        const g = sc.createRadialGradient(s.x+s.ox, s.y+s.oy, 0, s.x+s.ox, s.y+s.oy, rr*4);
+        g.addColorStop(0, s.purple ? `rgba(167,139,250,${(prox*.12).toFixed(2)})` : `rgba(0,212,184,${(prox*.12).toFixed(2)})`);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        sc.beginPath(); sc.arc(s.x+s.ox, s.y+s.oy, rr*4, 0, Math.PI*2);
+        sc.fillStyle = g; sc.fill();
+      }
     });
 
     requestAnimationFrame(drawSF);
@@ -1593,6 +1842,48 @@ function initScrollAnimations() {
         scrollTrigger: { trigger: el, start: 'top 84%', once: true }
       }
     );
+  });
+
+  /* Hero orb parallax on scroll */
+  gsap.to('.orb-1', { y: -130, ease: 'none',
+    scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: 1.8 } });
+  gsap.to('.orb-2', { y: -90, ease: 'none',
+    scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: 2.4 } });
+  gsap.to('.orb-3', { y: -60, ease: 'none',
+    scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: 1.2 } });
+  gsap.to('.hero-grid', { y: 100, ease: 'none',
+    scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: 1 } });
+  gsap.to('#globe-canvas', { y: '18%', scale: 1.06, opacity: 0.25, ease: 'none',
+    scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: 1.5 } });
+
+  /* Magnetic 3D card tilt */
+  function addTilt(sel, str) {
+    document.querySelectorAll(sel).forEach(card => {
+      card.addEventListener('mousemove', e => {
+        const r = card.getBoundingClientRect();
+        const x =  ((e.clientX - r.left) / r.width  - .5) * str;
+        const y = -((e.clientY - r.top)  / r.height - .5) * str;
+        gsap.to(card, { rotateY: x, rotateX: y,
+          transformPerspective: 900, ease: 'power2.out', duration: .35 });
+      });
+      card.addEventListener('mouseleave', () => {
+        gsap.to(card, { rotateY: 0, rotateX: 0, duration: .7, ease: 'elastic.out(1,.5)' });
+      });
+    });
+  }
+  addTilt('.feat-card', 7);
+  addTilt('.px-card',   5);
+  addTilt('.stat',      4);
+
+  /* Stats section — light pulse entrance */
+  ScrollTrigger.create({
+    trigger: '#stats', start: 'top 75%', once: true,
+    onEnter() {
+      gsap.fromTo('#stats', { '--glow-opacity': 0 },
+        { '--glow-opacity': 1, duration: 1.5, ease: 'power2.out' });
+      gsap.fromTo('.stat', { scale: .97, opacity: 0 },
+        { scale: 1, opacity: 1, duration: .7, stagger: .1, ease: 'back.out(1.4)' });
+    }
   });
 }
 
